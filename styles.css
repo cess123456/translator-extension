@@ -1,0 +1,328 @@
+/* 翻译提示框样式 */
+.translator-tooltip {
+  position: absolute;
+  z-index: 999999;
+  width: 320px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #333;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.2s ease;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.translator-tooltip.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* 头部 */
+.translator-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px 12px 0 0;
+  color: white;
+}
+
+.translator-title {
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.translator-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.translator-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* 内容区域 */
+.translator-content {
+  padding: 16px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+/* 原文 */
+.translator-source {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  border-left: 3px solid #667eea;
+}
+
+/* 分隔线 */
+.translator-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e0e0e0, transparent);
+  margin: 12px 0;
+}
+
+/* 译文 */
+.translator-result {
+  color: #1a1a1a;
+  font-size: 15px;
+  line-height: 1.8;
+  font-weight: 500;
+  padding: 10px 12px;
+  background: #f0f7ff;
+  border-radius: 8px;
+  border-left: 3px solid #2196F3;
+}
+
+.translator-result.error {
+  color: #e53935;
+  background: #ffebee;
+  border-left-color: #e53935;
+}
+
+/* 加载状态 */
+.translator-loading {
+  display: none;
+  padding: 30px 16px;
+  text-align: center;
+  color: #999;
+  font-size: 14px;
+}
+
+.translator-loading::before {
+  content: '';
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #667eea;
+  border-radius: 50%;
+  animation: translator-spin 1s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+@keyframes translator-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* 滚动条样式 */
+.translator-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.translator-content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.translator-content::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.translator-content::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* 暗色模式适配 */
+@media (prefers-color-scheme: dark) {
+  .translator-tooltip {
+    background: #2d2d2d;
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+  
+  .translator-source {
+    background: #3d3d3d;
+    color: #aaa;
+  }
+  
+  .translator-result {
+    background: #1e3a5f;
+    color: #e0e0e0;
+  }
+  
+  .translator-content::-webkit-scrollbar-track {
+    background: #3d3d3d;
+  }
+  
+  .translator-content::-webkit-scrollbar-thumb {
+    background: #555;
+  }
+}
+
+/* 动画效果 */
+@keyframes translator-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.translator-tooltip.show {
+  animation: translator-fade-in 0.2s ease;
+}
+
+/* ===== 右键菜单翻译弹窗样式 ===== */
+.translator-context-popup {
+  position: absolute;
+  z-index: 999999;
+  width: 300px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2), 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #333;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  animation: translator-context-fade-in 0.2s ease;
+}
+
+@keyframes translator-context-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.translator-context-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px 12px 0 0;
+  color: white;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.translator-context-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: white;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.translator-context-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.translator-context-content {
+  padding: 14px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.translator-context-original {
+  color: #666;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  background: #f8f9fa;
+  border-radius: 6px;
+  border-left: 3px solid #667eea;
+  word-break: break-word;
+}
+
+.translator-context-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e0e0e0, transparent);
+  margin: 10px 0;
+}
+
+.translator-context-result {
+  color: #1a1a1a;
+  font-size: 14px;
+  line-height: 1.7;
+  font-weight: 500;
+  padding: 8px 10px;
+  background: #f0f7ff;
+  border-radius: 6px;
+  border-left: 3px solid #2196F3;
+  word-break: break-word;
+}
+
+/* 全页翻译后的样式 */
+.translator-page-translated {
+  display: block;
+}
+
+.translator-page-translated .translator-original {
+  color: #666;
+  font-size: 0.95em;
+}
+
+.translator-page-translated .translator-separator {
+  color: #999;
+  margin: 0 4px;
+}
+
+.translator-page-translated .translator-translated {
+  color: #2196F3;
+  font-weight: 500;
+}
+
+/* 翻译结果元素 - 沉浸式翻译风格 */
+.translator-translation {
+  display: block !important;
+  margin: 2px 0 !important;
+  padding: 2px 0 !important;
+  font-size: 0.98em !important;
+  color: #1a73e8 !important;
+  line-height: 1.6 !important;
+  clear: both !important;
+}
+
+/* 恢复按钮悬停效果 */
+#translator-restore-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4) !important;
+}

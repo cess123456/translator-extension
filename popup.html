@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简易翻译助手</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 400px;
+      min-height: 600px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+    .container {
+      background: #fff;
+      margin: 8px;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    .header h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .header p { font-size: 12px; opacity: 0.9; }
+    .tab-nav {
+      display: flex;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e8e8e8;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: #666;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { background: #f0f0f0; }
+    .tab-btn.active { color: #667eea; border-bottom: 2px solid #667eea; background: white; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .translate-section, .page-translate-section, .settings-section { padding: 16px; }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 12px; color: #666; margin-bottom: 6px; font-weight: 500; }
+    textarea, .result-box {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px;
+      border: 2px solid #e8e8e8;
+      border-radius: 8px;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    textarea:focus { outline: none; border-color: #667eea; }
+    .result-box { background: #f8f9fa; }
+    .result-box:empty::before { content: '翻译结果将显示在这里...'; color: #999; }
+    .btn-group { display: flex; gap: 8px; margin-top: 12px; }
+    .btn {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+    .btn-secondary { background: #f0f0f0; color: #666; }
+    .btn-secondary:hover { background: #e0e0e0; }
+    .btn-full { width: 100%; margin-bottom: 8px; }
+    .page-translate-options {
+      background: #f8f9fa;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .option-item { display: flex; align-items: center; margin-bottom: 10px; }
+    .option-item:last-child { margin-bottom: 0; }
+    .option-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-right: 8px;
+      cursor: pointer;
+      accent-color: #667eea;
+    }
+    .option-item label { font-size: 13px; color: #333; cursor: pointer; }
+    .option-description { font-size: 11px; color: #999; margin-left: 26px; margin-top: 2px; }
+    .setting-item { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #f0f0f0; }
+    .setting-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .setting-label { font-size: 13px; font-weight: 500; color: #333; margin-bottom: 8px; display: block; }
+    .setting-description { font-size: 11px; color: #999; margin-top: 4px; }
+    .tips {
+      padding: 16px;
+      background: #f8f9fa;
+      border-top: 1px solid #e8e8e8;
+    }
+    .tips h3 { font-size: 13px; color: #333; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+    .tips ul { list-style: none; font-size: 12px; color: #666; }
+    .tips li { padding: 4px 0; padding-left: 16px; position: relative; }
+    .tips li::before { content: '•'; position: absolute; left: 4px; color: #667eea; font-weight: bold; }
+    .shortcut {
+      display: inline-block;
+      background: #e8e8e8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 11px;
+      margin: 0 2px;
+    }
+    .loading { display: none; text-align: center; padding: 20px; color: #666; }
+    .loading.show { display: block; }
+    .spinner {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 8px;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .lang-select {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 8px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .lang-select select, #translatorSelect, #defaultMode {
+      padding: 6px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+      background: white;
+      cursor: pointer;
+    }
+    .lang-arrow { color: #999; font-size: 14px; }
+    .save-success {
+      display: none;
+      background: #4CAF50;
+      color: white;
+      padding: 10px;
+      border-radius: 6px;
+      text-align: center;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .save-success.show { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    
+    /* API Key Section Styles */
+    .api-section {
+      background: linear-gradient(135deg, #f8f9ff 0%, #f0f7ff 100%);
+      border: 1px solid #e0e8ff;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .api-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .api-section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1976d2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .api-key-item {
+      background: white;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .api-key-item:last-child { margin-bottom: 0; }
+    .api-key-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #333;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .api-key-link {
+      font-size: 11px;
+      color: #1976d2;
+      text-decoration: none;
+      margin-left: auto;
+    }
+    .api-key-link:hover { text-decoration: underline; }
+    .api-key-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: monospace;
+    }
+    .api-key-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    /* Custom Model Section */
+    .custom-model-section {
+      background: #fffbf0;
+      border: 1px solid #ffe4b5;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .custom-model-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .custom-model-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #d48806;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .custom-model-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .custom-model-item {
+      background: white;
+      border: 1px solid #ffe4b5;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .custom-model-info {
+      flex: 1;
+    }
+    .custom-model-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #333;
+    }
+    .custom-model-endpoint {
+      font-size: 11px;
+      color: #999;
+      margin-top: 2px;
+    }
+    .custom-model-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .custom-model-actions button {
+      padding: 4px 10px;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .custom-model-actions .use-btn {
+      background: #667eea;
+      color: white;
+    }
+    .custom-model-actions .edit-btn {
+      background: #f0f0f0;
+      color: #666;
+    }
+    .custom-model-actions .delete-btn {
+      background: #ffebee;
+      color: #e53935;
+    }
+    
+    /* Add Custom Model Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: white;
+      border-radius: 12px;
+      width: 360px;
+      max-height: 90%;
+      overflow-y: auto;
+    }
+    .modal-header {
+      padding: 16px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 16px; color: #333; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #999;
+      cursor: pointer;
+    }
+    .modal-body { padding: 16px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+    .form-group select { cursor: pointer; }
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .modal-footer .btn {
+      padding: 8px 16px;
+      font-size: 13px;
+    }
+    .model-group {
+      background: #f5f5f5;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .model-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🌐 简易翻译助手</h1>
+      <p>多翻译服务 · 选中/右键/全页翻译</p>
+    </div>
+    
+    <!-- Tab 导航 -->
+    <div class="tab-nav">
+      <button class="tab-btn active" data-tab="translate">文本翻译</button>
+      <button class="tab-btn" data-tab="page">全页翻译</button>
+      <button class="tab-btn" data-tab="settings">设置</button>
+    </div>
+    
+    <!-- 文本翻译 Tab -->
+    <div id="translate-tab" class="tab-content active">
+      <div class="translate-section">
+        <div class="lang-select">
+          <select id="sourceLang">
+            <option value="auto">自动检测</option>
+            <option value="en">英语</option>
+            <option value="zh">中文</option>
+          </select>
+          <span class="lang-arrow">→</span>
+          <select id="targetLang">
+            <option value="zh">中文</option>
+            <option value="en">英语</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>输入文本</label>
+          <textarea id="inputText" placeholder="在此输入要翻译的文本..."></textarea>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="translateBtn">翻译</button>
+          <button class="btn btn-secondary" id="clearBtn">清空</button>
+        </div>
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <div>翻译中...</div>
+        </div>
+        <div class="input-group" style="margin-top: 16px;">
+          <label>翻译结果</label>
+          <div class="result-box" id="resultBox"></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 全页翻译 Tab -->
+    <div id="page-tab" class="tab-content">
+      <div class="page-translate-section">
+        <div class="page-translate-options">
+          <div class="option-item">
+            <input type="checkbox" id="keepOriginalCheck" checked>
+            <label for="keepOriginalCheck">保留原文（中英对照）</label>
+          </div>
+          <div class="option-description">
+            勾选后显示原文→译文对照，不勾选则仅显示译文
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="translatePageBtn">
+          📄 翻译当前页面
+        </button>
+        <div class="tips" style="margin-top: 16px;">
+          <h3>💡 说明</h3>
+          <ul>
+            <li>翻译完成后页面右下角会出现「恢复原文」按钮</li>
+            <li>刷新页面可恢复原始内容</li>
+            <li>也可以在网页空白处右键选择「翻译整个页面」</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    
+    <!-- 设置 Tab -->
+    <div id="settings-tab" class="tab-content">
+      <div class="settings-section">
+        <div class="setting-item">
+          <label class="setting-label">翻译服务</label>
+          <select id="translatorSelect" style="width: 100%; padding: 8px;">
+            <optgroup label="🌐 免费翻译服务">
+              <option value="mymemory">MyMemory（推荐）</option>
+              <option value="google">谷歌翻译</option>
+              <option value="libretranslate">LibreTranslate</option>
+              <option value="babellite">Babel Lite</option>
+            </optgroup>
+            <optgroup label="☁️ 国内AI模型">
+              <option value="glm4">GLM-4 Flash（智谱）</option>
+              <option value="qwen">通义千问（阿里）</option>
+              <option value="siliconflow">硅基流动 DeepSeek</option>
+              <option value="wenxin">文心一言（百度）</option>
+              <option value="xunfei">讯飞星火</option>
+            </optgroup>
+            <optgroup label="🌍 海外AI模型">
+              <option value="microsoft">微软 Azure</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI GPT</option>
+              <option value="claude">Anthropic Claude</option>
+            </optgroup>
+            <optgroup label="⚙️ 自定义模型">
+              <option value="custom">自定义配置...</option>
+            </optgroup>
+          </select>
+          <div class="setting-description">
+            选择翻译服务，部分服务需要配置API密钥
+          </div>
+        </div>
+        
+        <!-- API密钥配置区域 -->
+        <div id="apiKeySection" class="api-section" style="display: none;">
+          <div class="api-section-header">
+            <div class="api-section-title">🔑 API密钥配置</div>
+          </div>
+          <div id="apiKeyInputs">
+            <!-- 微软翻译 -->
+            <div class="api-key-item" data-service="microsoft" style="display: none;">
+              <div class="api-key-label">
+                微软 Azure Translator
+                <a href="https://portal.azure.com/#create/Microsoft.CognitiveServicesTextTranslation" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="microsoftKey" placeholder="输入 Azure Translator API密钥">
+            </div>
+            <!-- GLM-4 -->
+            <div class="api-key-item" data-service="glm4" style="display: none;">
+              <div class="api-key-label">
+                智谱 AI (GLM-4)
+                <a href="https://open.bigmodel.cn/usercenter/apikeys" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="glm4Key" placeholder="输入智谱AI API密钥">
+            </div>
+            <!-- 硅基流动 -->
+            <div class="api-key-item" data-service="siliconflow" style="display: none;">
+              <div class="api-key-label">
+                硅基流动 (Silicon Flow)
+                <a href="https://cloud.siliconflow.cn/account/ak" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="siliconflowKey" placeholder="输入 Silicon Flow API密钥">
+            </div>
+            <!-- 通义千问 -->
+            <div class="api-key-item" data-service="qwen" style="display: none;">
+              <div class="api-key-label">
+                通义千问 (Qwen)
+                <a href="https://dashscope.console.aliyun.com/apiKey" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="qwenKey" placeholder="输入通义千问 API密钥">
+            </div>
+            <!-- 文心一言 -->
+            <div class="api-key-item" data-service="wenxin" style="display: none;">
+              <div class="api-key-label">
+                文心一言 (ERNIE Bot)
+                <a href="https://console.bce.baidu.com/qianfan/ais/console/applicationConsole/application" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="wenxinKey" placeholder="输入 API Key">
+              <input type="password" class="api-key-input" id="wenxinSecret" placeholder="输入 Secret Key" style="margin-top: 6px;">
+            </div>
+            <!-- 讯飞星火 -->
+            <div class="api-key-item" data-service="xunfei" style="display: none;">
+              <div class="api-key-label">
+                讯飞星火 (iFlytek Spark)
+                <a href="https://xinghuo.xfyun.cn/sparkapi" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="xunfeiKey" placeholder="输入讯飞星火 API密钥">
+            </div>
+            <!-- Gemini -->
+            <div class="api-key-item" data-service="gemini" style="display: none;">
+              <div class="api-key-label">
+                Google Gemini
+                <a href="https://makersuite.google.com/app/apikey" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="geminiKey" placeholder="输入 Gemini API密钥">
+            </div>
+            <!-- OpenAI -->
+            <div class="api-key-item" data-service="openai" style="display: none;">
+              <div class="api-key-label">
+                OpenAI (GPT)
+                <a href="https://platform.openai.com/api-keys" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="openaiKey" placeholder="输入 OpenAI API密钥">
+            </div>
+            <!-- Claude -->
+            <div class="api-key-item" data-service="claude" style="display: none;">
+              <div class="api-key-label">
+                Anthropic Claude
+                <a href="https://console.anthropic.com/settings/keys" target="_blank" class="api-key-link">获取密钥 →</a>
+              </div>
+              <input type="password" class="api-key-input" id="claudeKey" placeholder="输入 Claude API密钥">
+            </div>
+          </div>
+        </div>
+        
+        <!-- 自定义模型区域 -->
+        <div class="custom-model-section">
+          <div class="custom-model-header">
+            <div class="custom-model-title">⚙️ 自定义AI模型</div>
+            <button class="btn btn-secondary" id="addCustomModelBtn" style="padding: 6px 12px; font-size: 12px;">+ 添加</button>
+          </div>
+          <div id="customModelList" class="custom-model-list">
+            <div style="text-align: center; padding: 20px; color: #999; font-size: 13px;">
+              暂无自定义模型<br>
+              <span style="font-size: 11px;">点击上方「添加」配置您自己的API模型</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="setting-item">
+          <label class="setting-label">默认翻译模式</label>
+          <select id="defaultMode" style="width: 100%; padding: 8px;">
+            <option value="sideBySide">中英对照（保留原文）</option>
+            <option value="replace">仅显示译文</option>
+          </select>
+          <div class="setting-description">设置全页翻译时的默认显示方式</div>
+        </div>
+        
+        <div class="setting-item">
+          <label class="setting-label">选词翻译</label>
+          <div class="option-item">
+            <input type="checkbox" id="enableSelection">
+            <label for="enableSelection">启用鼠标选词翻译</label>
+          </div>
+          <div class="setting-description">选中文字后自动显示翻译弹窗</div>
+        </div>
+        
+        <div class="setting-item">
+          <label class="setting-label">快捷键</label>
+          <div style="font-size: 13px; color: #666;">
+            <span class="shortcut">Ctrl</span> + <span class="shortcut">T</span> ：翻译选中文本
+          </div>
+        </div>
+        
+        <button class="btn btn-primary btn-full" id="saveSettingsBtn">
+          保存设置
+        </button>
+        
+        <div class="save-success" id="saveSuccess">
+          ✅ 设置已保存，重新翻译页面即可生效
+        </div>
+      </div>
+    </div>
+    
+    <!-- 使用说明 -->
+    <div class="tips">
+      <h3>💡 使用提示</h3>
+      <ul>
+        <li>在网页上<strong>选中英文文本</strong>，自动弹出翻译</li>
+        <li><strong>右键菜单</strong>：选中文字右键可翻译 / 空白处右键可翻译全页</li>
+        <li>如翻译失败，请在<strong>设置</strong>中切换翻译服务</li>
+      </ul>
+    </div>
+  </div>
+  
+  <!-- 添加自定义模型弹窗 -->
+  <div class="modal-overlay" id="customModelModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>添加自定义模型</h3>
+        <button class="modal-close" id="closeModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>模型名称</label>
+          <input type="text" id="customModelName" placeholder="例如：我的翻译模型">
+        </div>
+        <div class="form-group">
+          <label>API 类型</label>
+          <select id="customApiType">
+            <option value="openai">OpenAI 兼容 API</option>
+            <option value="anthropic">Anthropic Claude</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>API 端点（Base URL）</label>
+          <input type="text" id="customEndpoint" placeholder="https://api.openai.com/v1">
+          <div style="font-size: 11px; color: #999; margin-top: 4px;">
+            填写API的Base URL，如硅基流动、火山引擎等
+          </div>
+        </div>
+        <div class="form-group">
+          <label>模型名称</label>
+          <input type="text" id="customModelName2" placeholder="例如：gpt-3.5-turbo">
+        </div>
+        <div class="model-group">
+          <div class="model-group-title">提示词配置（可选）</div>
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label>系统提示词</label>
+            <textarea id="customSystemPrompt" placeholder="你是一个专业的翻译助手，只返回翻译结果。">你是一个专业的翻译助手，只返回翻译结果。</textarea>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>用户提示词模板</label>
+            <textarea id="customUserPrompt" placeholder="支持 {source} {target} {text} 占位符">{source} to {target}. Only return the translation:\n\n{text}</textarea>
+            <div style="font-size: 11px; color: #999; margin-top: 4px;">
+              可用占位符：{source} 源语言，{target} 目标语言，{text} 待翻译文本
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>API 密钥</label>
+          <input type="password" id="customApiKey" placeholder="输入API密钥">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelCustomModelBtn">取消</button>
+        <button class="btn btn-primary" id="saveCustomModelBtn">保存</button>
+      </div>
+    </div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
